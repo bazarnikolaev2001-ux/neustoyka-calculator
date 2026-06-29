@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { ResultsTableHeaderRows } from "@/components/ResultsTableHeader";
 import { formatDateRu, formatMoney, formatPenalty } from "@/lib/format";
 import {
   buildReportTitle,
@@ -29,67 +30,39 @@ export function ResultsTable({
   if (results.length === 0) return null;
 
   return (
-    <div className="section-card space-y-6">
+    <div className="section-card space-y-6 !rounded-2xl">
       <h2 className="text-base font-bold text-slate-900">
         {buildReportTitle(calculationDate)}
       </h2>
 
       <div className="overflow-x-auto rounded-lg border border-slate-200/80">
         <table className="w-full min-w-[640px] border-collapse text-sm">
-          <thead>
-            <tr className="bg-slate-100/80">
-              <th
-                className="border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700"
-                rowSpan={2}
-              >
-                Задолженность
-              </th>
-              <th
-                className="border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700"
-                colSpan={3}
-              >
-                Период просрочки
-              </th>
-              <th
-                className="border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700"
-                rowSpan={2}
-              >
-                Формула
-              </th>
-              <th
-                className="border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700"
-                rowSpan={2}
-              >
-                Неустойка
-              </th>
-            </tr>
-            <tr className="bg-slate-100/80">
-              <th className="border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-600">
-                с
-              </th>
-              <th className="border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-600">
-                по
-              </th>
-              <th className="border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-600">
-                дней
-              </th>
-            </tr>
-          </thead>
           <tbody>
-            {results.map((docResult) => (
+            {results.map((docResult, docIndex) => (
               <Fragment key={docResult.document.id}>
-                <tr>
+                {docIndex > 0 && (
+                  <tr aria-hidden>
+                    <td colSpan={6} className="h-3 border-0 bg-transparent p-0" />
+                  </tr>
+                )}
+
+                <tr className="bg-slate-100/90">
                   <td
-                    className="border border-slate-200 bg-white px-4 py-3 text-sm font-semibold leading-snug text-accent-red"
+                    className="border border-slate-200 px-4 py-2.5 text-sm font-semibold leading-snug text-slate-800"
                     colSpan={6}
                   >
                     {docResult.title}
                   </td>
                 </tr>
 
+                <ResultsTableHeaderRows />
+
                 {docResult.rows.map((row, idx) =>
                   row.kind === "period" ? (
-                    <tr key={`${docResult.document.id}-p-${idx}`} className="hover:bg-slate-50/50">
+                    <tr
+                      key={`${docResult.document.id}-p-${idx}`}
+                      className="hover:bg-slate-50/50"
+                    >
                       <td className="border border-slate-200 px-3 py-2 text-right tabular-nums text-slate-900">
                         {formatMoney(row.debt)}
                       </td>
@@ -110,7 +83,10 @@ export function ResultsTable({
                       </td>
                     </tr>
                   ) : (
-                    <tr key={`${docResult.document.id}-pay-${idx}`} className="bg-amber-50/70">
+                    <tr
+                      key={`${docResult.document.id}-pay-${idx}`}
+                      className="bg-amber-50/70"
+                    >
                       <td className="border border-slate-200 px-3 py-2 text-right tabular-nums text-slate-900">
                         {formatMoney(row.debt)}
                       </td>
@@ -139,6 +115,10 @@ export function ResultsTable({
                 </tr>
               </Fragment>
             ))}
+
+            <tr aria-hidden>
+              <td colSpan={6} className="h-4 border-0 bg-transparent p-0" />
+            </tr>
 
             <tr className="bg-slate-50/80">
               <td className="border border-slate-200 px-3 py-2" colSpan={4} />

@@ -15,6 +15,9 @@ export type FederalDistrict =
 /** Календарные дни (365/366) или банковский 30/360 */
 export type Gk395DayCountMode = "calendar" | "bank360";
 
+/** Календарные или рабочие дни при расчёте отсрочки */
+export type DeferralDayCountMode = "calendar" | "working";
+
 export type Payment = {
   id: string;
   /** Дата учёта в расчёте (не раньше даты реализации) */
@@ -47,6 +50,12 @@ export type CalculationSettings = {
   useFixedRefinancingRate?: boolean;
   /** Способ подсчёта дней для ст. 395 */
   gk395DayCountMode?: Gk395DayCountMode;
+  /** Учитывать отсрочку платежа (дни после даты реализации) */
+  useDeferral?: boolean;
+  /** Календарных дней отсрочки с даты реализации (без дня реализации) */
+  deferralDays?: number;
+  /** Способ подсчёта дней отсрочки */
+  deferralDayCountMode?: DeferralDayCountMode;
 };
 
 export type PeriodRow = {

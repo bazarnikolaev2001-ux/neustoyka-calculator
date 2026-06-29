@@ -4,11 +4,11 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
+    --background: 210 40% 98%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --border: 214 20% 90%;
-    --ring: 221 83% 53%;
+    --border: 214 24% 90%;
+    --ring: 217 91% 60%;
   }
 
   body {
@@ -18,26 +18,69 @@
 
 @layer components {
   .input-field {
-    @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm
       shadow-sm transition-colors placeholder:text-slate-400
       focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
   }
 
+  .input-field-table {
+    @apply rounded-lg border-slate-200 py-2 shadow-none;
+  }
+
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5
-      text-sm font-medium text-white shadow-sm transition-all
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3
+      text-sm font-semibold text-white shadow-sm transition-all
       hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40
       disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200
       bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition-all
       hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500/20
       disabled:cursor-not-allowed disabled:opacity-50;
   }
 
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm
+      font-medium text-slate-600 transition-colors hover:bg-slate-100
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
   .section-card {
-    @apply rounded-xl border border-slate-200/80 bg-white p-6 shadow-card;
+    @apply rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card;
+  }
+
+  .hero-banner {
+    @apply rounded-2xl border border-brand-100 bg-gradient-to-r from-brand-50 via-sky-50 to-white p-5 shadow-card sm:p-6;
+  }
+
+  .stat-chip {
+    @apply flex items-center gap-3 rounded-xl border border-white/80 bg-white/90 px-4 py-3 shadow-sm;
+  }
+
+  .mode-card {
+    @apply relative flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-slate-200 bg-white p-4
+      transition-all has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/40;
+  }
+
+  .mode-card:hover {
+    border-color: #bfdbfe;
+  }
+
+  .mode-card input {
+    @apply sr-only;
+  }
+
+  .tab-pill {
+    @apply rounded-lg px-3 py-1.5 text-xs font-medium transition-colors;
+  }
+
+  .tab-pill-active {
+    @apply bg-brand-600 text-white shadow-sm;
+  }
+
+  .tab-pill-inactive {
+    @apply text-slate-600 hover:bg-slate-100;
   }
 }

@@ -95,12 +95,12 @@ function splitColumnsDetailed(line: string): SplitResult {
   if (dateInLine) {
     const dateStr = dateInLine[0];
     const rest = line.replace(dateStr, " ").trim();
-    const amountMatch = rest.match(/^(-?\d[\d\s\u00a0]*(?:[.,]\d{1,2})?)/);
-    if (amountMatch && parseStrictAmount(amountMatch[0]) !== null) {
-      const amountStr = amountMatch[0].trim();
-      const document = rest.replace(amountStr, " ").trim();
+    const amountMatch = rest.match(/(-?\d[\d\s\u00a0]*(?:[.,]\d{1,2})?)\s*$/);
+    if (amountMatch && parseStrictAmount(amountMatch[1]) !== null) {
+      const amountStr = amountMatch[1].trim();
+      const document = rest.replace(amountMatch[0], "").trim();
       return {
-        cols: [dateStr, amountStr, document].filter(Boolean),
+        cols: [dateStr, document, amountStr].filter(Boolean),
         structured: false,
       };
     }
@@ -145,6 +145,28 @@ function parsePastedPaymentsTable(text: string): ParsedPaymentRow[] {
     .map((line) => parsePaymentLine(line));
 }
 
+function parseStructuredColumns(cols: string[]): Pick<ParsedRow, "date" | "amount" | "document"> {
+  const date = cols[0] ? parseAnyDate(cols[0]) : null;
+
+  if (cols.length === 2) {
+    const second = cols[1]?.trim() ?? "";
+    const asAmount = parseStrictAmount(second);
+    if (asAmount !== null) {
+      return { date, amount: asAmount, document: "" };
+    }
+    return { date, amount: null, document: second };
+  }
+
+  if (cols.length >= 3) {
+    // Порядок колонок: дата | документ | сумма (сумма — всегда последняя)
+    const amount = parseStrictAmount(cols[cols.length - 1]);
+    const document = cols.slice(1, -1).join(" ").trim();
+    return { date, amount, document };
+  }
+
+  return { date, amount: null, document: "" };
+}
+
 function parseLine(line: string): ParsedRow {
   const { cols, structured } = splitColumnsDetailed(line);
   let date: string | null = null;
@@ -152,10 +174,8 @@ function parseLine(line: string): ParsedRow {
   const docParts: string[] = [];
 
   if (structured && cols.length >= 2) {
-    date = cols[0] ? parseAnyDate(cols[0]) : null;
-    amount = cols[1] ? parseStrictAmount(cols[1]) : null;
-    const document = cols.slice(2).join(" ").trim();
-    return { date, amount, document, raw: cols };
+    const parsed = parseStructuredColumns(cols);
+    return { ...parsed, raw: cols };
   }
 
   for (const col of cols) {
@@ -183,22 +203,15 @@ function parseLine(line: string): ParsedRow {
     const withoutDate = date
       ? line.replace(formatDateForSearch(date), "")
       : line;
-    const amountMatch = withoutDate.match(
-      /^[\s\t]*(-?\d[\d\s\u00a0]*(?:[.,]\d{1,2})?)/
+    const amountAtEnd = withoutDate.match(
+      /(-?\d[\d\s\u00a0]*(?:[.,]\d{1,2})?)\s*$/
     );
-    if (amountMatch) {
-      amount = parseStrictAmount(amountMatch[1]);
+    if (amountAtEnd) {
+      amount = parseStrictAmount(amountAtEnd[1]);
     }
   }
 
   let document = docParts.join(" ").trim();
-  if (!document && date && amount !== null) {
-    document = line
-      .replace(/\d{1,2}[./]\d{1,2}[./]\d{2,4}/, "")
-      .replace(String(amount).replace(".", ","), "")
-      .replace(/[\d\s.,₽рубр]+/gi, " ")
-      .trim();
-  }
 
   return { date, amount, document, raw: cols };
 }
@@ -206,35 +219,51 @@ function parseLine(line: string): ParsedRow {
 function parsePaymentLine(line: string): ParsedPaymentRow {
   const { cols, structured } = splitColumnsDetailed(line);
 
+  if (structured && cols.length >= 2) {
+    const parsed = parseStructuredColumns(cols);
+    return {
+      date: parsed.date,
+      amount: parsed.amount,
+      document: parsed.document,
+      documentRef: parsed.document,
+      sourceLine: line,
+      raw: cols,
+    };
+  }
+
   let date: string | null = cols[0] ? parseAnyDate(cols[0]) : null;
   let amount: number | null = null;
   let documentRef = "";
 
-  if (structured && cols.length >= 2) {
-    amount = cols[1] ? parseStrictAmount(cols[1]) : null;
-    documentRef = cols.slice(2).join(" ").trim();
-  } else {
-    amount = cols[1] ? parseStrictAmount(cols[1]) : null;
-    documentRef = cols.length >= 3 ? cols.slice(2).join(" ").trim() : "";
+  if (cols.length >= 3) {
+    documentRef = cols.slice(1, -1).join(" ").trim() || cols[1]?.trim() || "";
+    amount = cols[cols.length - 1] ? parseStrictAmount(cols[cols.length - 1]) : null;
+  } else if (cols.length === 2) {
+    const asAmount = cols[1] ? parseStrictAmount(cols[1]) : null;
+    if (asAmount !== null) {
+      amount = asAmount;
+    } else {
+      documentRef = cols[1]?.trim() || "";
+    }
+  }
 
-    if (amount === null && date) {
-      const afterDate = line.replace(/^\s*\d{1,2}[./]\d{1,2}[./]\d{2,4}\s*/, "");
-      const amountMatch = afterDate.match(/^[\s\t]*(-?\d[\d\s\u00a0]*(?:[.,]\d{1,2})?)/);
-      if (amountMatch) {
-        amount = parseStrictAmount(amountMatch[1]);
-        if (!documentRef) {
-          documentRef = afterDate.replace(amountMatch[0], "").trim();
-        }
+  if (amount === null && date) {
+    const afterDate = line.replace(/^\s*\d{1,2}[./]\d{1,2}[./]\d{2,4}\s*/, "");
+    const amountAtEnd = afterDate.match(/(-?\d[\d\s\u00a0]*(?:[.,]\d{1,2})?)\s*$/);
+    if (amountAtEnd) {
+      amount = parseStrictAmount(amountAtEnd[1]);
+      if (!documentRef) {
+        documentRef = afterDate.replace(amountAtEnd[0], "").trim();
       }
     }
+  }
 
-    if (!documentRef) {
-      const base = parseLine(line);
-      documentRef = base.document;
-      if (!date) date = base.date;
-      if (amount === null && base.amount !== null) {
-        amount = base.amount;
-      }
+  if (!documentRef) {
+    const base = parseLine(line);
+    documentRef = base.document;
+    if (!date) date = base.date;
+    if (amount === null && base.amount !== null) {
+      amount = base.amount;
     }
   }
 
@@ -262,10 +291,10 @@ function formatDateForSearch(iso: string): string {
 export function rowsToRealizations(rows: ParsedRow[]): DebtDocument[] {
   return rows
     .filter((row) => row.date && row.amount !== null)
-    .map((row, index) => ({
+    .map((row) => ({
       id: generateId(),
       debtDate: row.date!,
-      documentName: row.document || `Документ ${index + 1}`,
+      documentName: row.document.trim(),
       amount: Math.abs(row.amount!),
       payments: [],
     }));
@@ -274,11 +303,11 @@ export function rowsToRealizations(rows: ParsedRow[]): DebtDocument[] {
 export function rowsToPayments(rows: ParsedPaymentRow[]): PaymentEntry[] {
   return rows
     .filter((row) => row.date && row.amount !== null)
-    .map((row, index) => ({
+    .map((row) => ({
       id: generateId(),
       date: row.date!,
       amount: Math.abs(row.amount!),
-      documentRef: row.documentRef || `Платёж ${index + 1}`,
+      documentRef: row.documentRef.trim(),
     }));
 }
 
@@ -294,7 +323,7 @@ export function smartParseRealizations(text: string): ParseResult {
     errors.push("Не найдено строк. Вставьте таблицу из Excel или Google Sheets.");
   } else if (validRows.length === 0) {
     errors.push(
-      "Не удалось распознать данные. В каждой строке нужны дата (01.06.2026) и сумма."
+      "Не удалось распознать данные. В каждой строке нужны дата и сумма."
     );
   } else if (invalidCount > 0) {
     errors.push(`Пропущено строк: ${invalidCount} (не хватает даты или суммы).`);
@@ -318,7 +347,7 @@ export function smartParsePayments(text: string): ParsePaymentsResult {
     errors.push("Не найдено строк. Вставьте таблицу с платежами.");
   } else if (validRows.length === 0) {
     errors.push(
-      "В каждой строке нужны: дата, сумма платежа и платежное поручение."
+      "В каждой строке нужны: дата и сумма; платежное поручение — по желанию."
     );
   } else if (rows.length - validRows.length > 0) {
     errors.push(

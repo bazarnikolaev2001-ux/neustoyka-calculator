@@ -2,17 +2,22 @@
 
 import {
   Calculator,
+  CircleHelp,
   Download,
-  FileSpreadsheet,
+  FilePenLine,
+  RotateCcw,
   Scale,
-  Settings2,
 } from "lucide-react";
 import { useCallback, useState } from "react";
-import { DocumentCard } from "@/components/DocumentCard";
+import { DateInput } from "@/components/DateInput";
+import { KapaetLogo } from "@/components/brand/KapaetLogo";
+import { HeroBanner } from "@/components/HeroBanner";
 import { PaymentAllocationPreview } from "@/components/PaymentAllocationPreview";
 import { PasteInput } from "@/components/PasteInput";
 import { PaymentsSection } from "@/components/PaymentsSection";
+import { RealizationsTable } from "@/components/RealizationsTable";
 import { ResultsTable } from "@/components/ResultsTable";
+import { SummaryPanel } from "@/components/SummaryPanel";
 import { calculateAll } from "@/lib/calculator";
 import { FEDERAL_DISTRICT_LABELS } from "@/lib/cbr/deposit-rates-by-district";
 import { buildGk395RateTimeline } from "@/lib/cbr/fetch-rates";
@@ -27,6 +32,7 @@ import type {
   DebtDocument,
   FederalDistrict,
   Gk395DayCountMode,
+  DeferralDayCountMode,
   PaymentEntry,
 } from "@/lib/types";
 import { generateId } from "@/lib/utils";
@@ -52,6 +58,10 @@ export function CalculatorApp() {
   const [useFixedRefinancingRate, setUseFixedRefinancingRate] = useState(false);
   const [gk395DayCountMode, setGk395DayCountMode] =
     useState<Gk395DayCountMode>("calendar");
+  const [useDeferral, setUseDeferral] = useState(false);
+  const [deferralDays, setDeferralDays] = useState(30);
+  const [deferralDayCountMode, setDeferralDayCountMode] =
+    useState<DeferralDayCountMode>("calendar");
   const [documents, setDocuments] = useState<DebtDocument[]>([emptyDocument()]);
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
   const [result, setResult] = useState<CalculationResult | null>(null);
@@ -68,6 +78,9 @@ export function CalculatorApp() {
     useFixedRefinancingRate:
       mode === "gk395" ? useFixedRefinancingRate : undefined,
     gk395DayCountMode: mode === "gk395" ? gk395DayCountMode : undefined,
+    useDeferral,
+    deferralDays: useDeferral ? deferralDays : 0,
+    deferralDayCountMode: useDeferral ? deferralDayCountMode : undefined,
   };
 
   const runAllocation = useCallback(() => {
@@ -148,12 +161,21 @@ export function CalculatorApp() {
     } finally {
       setLoading(false);
     }
-  }, [documents, payments, settings, mode, calculationDate, runAllocation]);
+  }, [documents, payments, settings, mode, calculationDate, federalDistrict, runAllocation, useDeferral, deferralDays, deferralDayCountMode]);
 
   const handleExport = async () => {
     if (!result) return;
     const blob = await exportToExcel(result);
-    downloadExcel(blob, `neustoyka_${calculationDate}.xlsx`);
+    downloadExcel(blob, `kapaet_${calculationDate}.xlsx`);
+  };
+
+  const handleClearAll = () => {
+    setDocuments([emptyDocument()]);
+    setPayments([]);
+    setResult(null);
+    setCalcError(null);
+    setRatesInfo("");
+    setRatesWarning(false);
   };
 
   const handlePasteRealizations = (parsed: DebtDocument[]) => {
@@ -182,16 +204,19 @@ export function CalculatorApp() {
 
   const previewAllocation = payments.length > 0 ? runAllocation() : null;
 
+  const scrollToHelp = () => {
+    document.getElementById("help")?.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
-              <Scale className="h-5 w-5" />
-            </div>
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-[hsl(var(--background))]">
+      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-center gap-5">
+            <KapaetLogo variant="header" className="shrink-0" />
+            <div className="hidden h-10 w-px bg-slate-200 sm:block" />
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-lg font-bold text-slate-900">
                 Калькулятор неустойки
               </h1>
               <p className="text-sm text-slate-500">
@@ -199,63 +224,81 @@ export function CalculatorApp() {
               </p>
             </div>
           </div>
+
+          <div className="flex items-center gap-2 sm:shrink-0">
+            <button type="button" className="btn-secondary" onClick={scrollToHelp}>
+              <CircleHelp className="h-4 w-4" />
+              Справка
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleExport}
+              disabled={!result}
+            >
+              <Download className="h-4 w-4" />
+              Экспорт в Excel
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-        <section className="section-card space-y-5">
-          <div className="flex items-center gap-2">
-            <Settings2 className="h-5 w-5 text-brand-600" />
-            <h2 className="text-lg font-semibold">Параметры расчёта</h2>
-          </div>
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <HeroBanner />
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-medium text-slate-700">
-                Способ расчёта неустойки
-              </legend>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-4 transition-colors has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50">
+        <div className="grid gap-6 lg:grid-cols-3">
+          <section className="section-card space-y-5 lg:col-span-2">
+            <h2 className="text-base font-semibold text-slate-900">
+              Параметры расчёта
+            </h2>
+
+            <fieldset className="grid gap-3 sm:grid-cols-2">
+              <legend className="sr-only">Способ расчёта</legend>
+              <label className="mode-card">
                 <input
                   type="radio"
                   name="mode"
                   checked={mode === "gk395"}
                   onChange={() => setMode("gk395")}
-                  className="mt-1"
                 />
-                <div>
-                  <span className="font-medium text-slate-900">Ст. 395 ГК РФ</span>
-                  <p className="mt-0.5 text-sm text-slate-500">
-                    Рефинансирование → вклады по ФО (2015–2016) → ключевая ставка
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+                  <Scale className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="font-semibold text-slate-900">Ст. 395 ГК РФ</span>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Рефинансирование → вклады по ФО → ключевая ставка
                   </p>
                 </div>
               </label>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-4 transition-colors has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50">
+
+              <label className="mode-card">
                 <input
                   type="radio"
                   name="mode"
                   checked={mode === "contract"}
                   onChange={() => setMode("contract")}
-                  className="mt-1"
                 />
-                <div>
-                  <span className="font-medium text-slate-900">По договору</span>
-                  <p className="mt-0.5 text-sm text-slate-500">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+                  <FilePenLine className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="font-semibold text-slate-900">По договору</span>
+                  <p className="mt-1 text-xs text-slate-500">
                     Задолженность × дни × % в день
                   </p>
                 </div>
               </label>
             </fieldset>
 
-            <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium text-slate-700">
                   Расчёт на дату
                 </span>
-                <input
-                  type="date"
-                  className="input-field"
+                <DateInput
                   value={calculationDate}
-                  onChange={(e) => setCalculationDate(e.target.value)}
+                  onChange={setCalculationDate}
                 />
               </label>
 
@@ -278,121 +321,229 @@ export function CalculatorApp() {
               )}
 
               {mode === "gk395" && (
-                <>
-                  <label className="block space-y-1.5">
-                    <span className="text-sm font-medium text-slate-700">
-                      Федеральный округ
-                    </span>
-                    <select
-                      className="input-field"
-                      value={federalDistrict}
-                      onChange={(e) =>
-                        setFederalDistrict(e.target.value as FederalDistrict)
-                      }
-                    >
-                      {(
-                        Object.entries(FEDERAL_DISTRICT_LABELS) as [
-                          FederalDistrict,
-                          string,
-                        ][]
-                      ).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-slate-500">
-                      Для средних ставок по вкладам (01.06.2015–31.07.2016)
-                    </p>
-                  </label>
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-medium text-slate-700">
+                    Федеральный округ
+                  </span>
+                  <select
+                    className="input-field"
+                    value={federalDistrict}
+                    onChange={(e) =>
+                      setFederalDistrict(e.target.value as FederalDistrict)
+                    }
+                  >
+                    {(
+                      Object.entries(FEDERAL_DISTRICT_LABELS) as [
+                        FederalDistrict,
+                        string,
+                      ][]
+                    ).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
 
+            <div className="space-y-3 rounded-xl bg-slate-50/80 p-4">
+              <p className="text-sm font-medium text-slate-700">
+                Начало просрочки
+              </p>
+              <p className="text-xs text-slate-500">
+                День реализации не включается в расчёт — неустойка начисляется со
+                следующего дня.
+              </p>
+              <label className="flex cursor-pointer items-start gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={useDeferral}
+                  onChange={(e) => setUseDeferral(e.target.checked)}
+                />
+                <span>Отсрочка платежа по договору</span>
+              </label>
+              {useDeferral && (
+                <div className="mt-2 space-y-4 border-t border-slate-200/80 pt-4">
                   <fieldset className="space-y-2">
                     <legend className="text-sm font-medium text-slate-700">
-                      Подсчёт дней
+                      Тип дней отсрочки
                     </legend>
                     <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                       <input
                         type="radio"
-                        name="dayCount"
-                        checked={gk395DayCountMode === "calendar"}
-                        onChange={() => setGk395DayCountMode("calendar")}
+                        name="deferralDayCount"
+                        checked={deferralDayCountMode === "calendar"}
+                        onChange={() => setDeferralDayCountMode("calendar")}
                       />
-                      Календарные дни (365 / 366)
+                      Календарные дни
                     </label>
                     <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                       <input
                         type="radio"
-                        name="dayCount"
-                        checked={gk395DayCountMode === "bank360"}
-                        onChange={() => setGk395DayCountMode("bank360")}
+                        name="deferralDayCount"
+                        checked={deferralDayCountMode === "working"}
+                        onChange={() => setDeferralDayCountMode("working")}
                       />
-                      30 дней в месяце, делитель 360
+                      Рабочие дни (пн–пт)
                     </label>
                   </fieldset>
 
-                  <label className="flex cursor-pointer items-start gap-2 text-sm text-slate-700">
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="deferral-days"
+                      className="block text-sm font-medium text-slate-700"
+                    >
+                      Количество дней отсрочки
+                    </label>
                     <input
-                      type="checkbox"
-                      className="mt-0.5"
-                      checked={useFixedRefinancingRate}
+                      id="deferral-days"
+                      type="number"
+                      min={0}
+                      step={1}
+                      className="input-field w-full max-w-[11rem]"
+                      value={deferralDays}
                       onChange={(e) =>
-                        setUseFixedRefinancingRate(e.target.checked)
+                        setDeferralDays(
+                          Math.max(0, parseInt(e.target.value, 10) || 0)
+                        )
                       }
                     />
-                    <span>
-                      Фиксированная ставка рефинансирования на дату долга до
-                      01.06.2015
-                      <span className="mt-0.5 block text-xs text-slate-500">
-                        Позиция ВАС: одна ставка на весь период до реформы ст. 395
-                      </span>
-                    </span>
+                    <p className="text-xs leading-relaxed text-slate-500">
+                      {deferralDayCountMode === "calendar"
+                        ? "Считаются календарные дни с даты реализации. Первый день начисления — на следующий день после окончания отсрочки."
+                        : "Считаются рабочие дни (без субботы и воскресенья). Первый день начисления — на следующий день после окончания отсрочки."}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {mode === "gk395" && (
+              <div className="space-y-4 rounded-xl bg-slate-50/80 p-4">
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium text-slate-700">
+                    Подсчёт дней
+                  </legend>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                    <input
+                      type="radio"
+                      name="dayCount"
+                      checked={gk395DayCountMode === "calendar"}
+                      onChange={() => setGk395DayCountMode("calendar")}
+                    />
+                    Календарные дни (365 / 366)
                   </label>
-                </>
-              )}
-            </div>
-          </div>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                    <input
+                      type="radio"
+                      name="dayCount"
+                      checked={gk395DayCountMode === "bank360"}
+                      onChange={() => setGk395DayCountMode("bank360")}
+                    />
+                    30 дней в месяце, делитель 360
+                  </label>
+                </fieldset>
 
-          {ratesInfo && mode === "gk395" && (
-            <div className="space-y-2">
-              <p className="rounded-lg bg-slate-50 px-4 py-2 text-xs text-slate-600">
-                {ratesInfo}
-              </p>
-              {ratesWarning && (
-                <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
-                  Ставки ЦБ не загружены с cbr.ru — используются резервные данные.
-                  Расчёт по ст. 395 может быть неточным.
+                <label className="flex cursor-pointer items-start gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={useFixedRefinancingRate}
+                    onChange={(e) =>
+                      setUseFixedRefinancingRate(e.target.checked)
+                    }
+                  />
+                  <span>
+                    Фиксированная ставка рефинансирования на дату долга до
+                    01.06.2015
+                    <span className="mt-0.5 block text-xs text-slate-500">
+                      Позиция ВАС: одна ставка на весь период до реформы ст. 395
+                    </span>
+                  </span>
+                </label>
+              </div>
+            )}
+
+            {ratesInfo && mode === "gk395" && (
+              <div className="space-y-2">
+                <p className="rounded-xl bg-brand-50 px-4 py-2 text-xs text-brand-800">
+                  {ratesInfo}
                 </p>
-              )}
-            </div>
-          )}
-        </section>
+                {ratesWarning && (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+                    Ставки ЦБ не загружены с cbr.ru — используются резервные
+                    данные. Расчёт по ст. 395 может быть неточным.
+                  </p>
+                )}
+              </div>
+            )}
 
-        {/* Реализации */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold text-slate-900">Реализации</h2>
-            <div className="flex gap-1 rounded-lg bg-white p-1 shadow-card">
+            <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row">
               <button
                 type="button"
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  realizationsMode === "manual"
-                    ? "bg-brand-600 text-white"
-                    : "text-slate-600 hover:bg-slate-50"
-                }`}
-                onClick={() => setRealizationsMode("manual")}
+                className="btn-primary flex-1"
+                onClick={handleCalculate}
+                disabled={loading || documents.length === 0}
               >
-                Карточки
+                <Calculator className="h-4 w-4" />
+                {loading ? "Расчёт…" : "Рассчитать неустойку"}
               </button>
               <button
                 type="button"
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  realizationsMode === "paste"
-                    ? "bg-brand-600 text-white"
-                    : "text-slate-600 hover:bg-slate-50"
-                }`}
-                onClick={() => setRealizationsMode("paste")}
+                className="btn-ghost shrink-0"
+                onClick={handleClearAll}
               >
-                Вставка
+                <RotateCcw className="h-4 w-4" />
+                Очистить всё
+              </button>
+            </div>
+          </section>
+
+          <SummaryPanel
+            grandTotal={result?.grandTotal ?? null}
+            hasResult={!!result}
+            loading={loading}
+            onExport={handleExport}
+          />
+        </div>
+
+        <section className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold text-slate-900">Реализации</h2>
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                {documents.length}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex gap-1 rounded-xl bg-white p-1 shadow-card ring-1 ring-slate-200/80">
+                <button
+                  type="button"
+                  className={`tab-pill ${
+                    realizationsMode === "manual"
+                      ? "tab-pill-active"
+                      : "tab-pill-inactive"
+                  }`}
+                  onClick={() => setRealizationsMode("manual")}
+                >
+                  Таблица
+                </button>
+                <button
+                  type="button"
+                  className={`tab-pill ${
+                    realizationsMode === "paste"
+                      ? "tab-pill-active"
+                      : "tab-pill-inactive"
+                  }`}
+                  onClick={() => setRealizationsMode("paste")}
+                >
+                  Вставка
+                </button>
+              </div>
+              <button type="button" onClick={addDocument} className="btn-primary">
+                + Добавить реализацию
               </button>
             </div>
           </div>
@@ -400,37 +551,26 @@ export function CalculatorApp() {
           {realizationsMode === "paste" ? (
             <PasteInput mode="realizations" onApply={handlePasteRealizations} />
           ) : (
-            <div className="space-y-4">
-              {documents.map((doc, i) => (
-                <DocumentCard
-                  key={doc.id}
-                  document={doc}
-                  index={i}
-                  showContractPercent={mode === "contract"}
-                  onChange={(d) => updateDocument(i, d)}
-                  onRemove={() => removeDocument(i)}
-                  canRemove={documents.length > 1}
-                />
-              ))}
-              <button type="button" onClick={addDocument} className="btn-secondary w-full">
-                <FileSpreadsheet className="h-4 w-4" />
-                Добавить реализацию
-              </button>
-            </div>
+            <RealizationsTable
+              documents={documents}
+              showContractPercent={mode === "contract"}
+              onChange={updateDocument}
+              onRemove={removeDocument}
+              onAdd={addDocument}
+            />
           )}
-        </div>
+        </section>
 
-        {/* Платежи */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
+        <section className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-lg font-semibold text-slate-900">Платежи</h2>
-            <div className="flex gap-1 rounded-lg bg-white p-1 shadow-card">
+            <div className="flex gap-1 rounded-xl bg-white p-1 shadow-card ring-1 ring-slate-200/80">
               <button
                 type="button"
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`tab-pill ${
                   paymentsMode === "manual"
-                    ? "bg-brand-600 text-white"
-                    : "text-slate-600 hover:bg-slate-50"
+                    ? "tab-pill-active"
+                    : "tab-pill-inactive"
                 }`}
                 onClick={() => setPaymentsMode("manual")}
               >
@@ -438,10 +578,10 @@ export function CalculatorApp() {
               </button>
               <button
                 type="button"
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`tab-pill ${
                   paymentsMode === "paste"
-                    ? "bg-brand-600 text-white"
-                    : "text-slate-600 hover:bg-slate-50"
+                    ? "tab-pill-active"
+                    : "tab-pill-inactive"
                 }`}
                 onClick={() => setPaymentsMode("paste")}
               >
@@ -453,10 +593,7 @@ export function CalculatorApp() {
           {paymentsMode === "paste" ? (
             <PasteInput mode="payments" onApply={handlePastePayments} />
           ) : (
-            <PaymentsSection
-              payments={payments}
-              onChange={setPayments}
-            />
+            <PaymentsSection payments={payments} onChange={setPayments} />
           )}
 
           {previewAllocation && (
@@ -465,28 +602,10 @@ export function CalculatorApp() {
               unallocated={previewAllocation.unallocated}
             />
           )}
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            className="btn-primary flex-1"
-            onClick={handleCalculate}
-            disabled={loading || documents.length === 0}
-          >
-            <Calculator className="h-4 w-4" />
-            {loading ? "Расчёт…" : "Рассчитать"}
-          </button>
-          {result && (
-            <button type="button" className="btn-secondary flex-1" onClick={handleExport}>
-              <Download className="h-4 w-4" />
-              Скачать Excel
-            </button>
-          )}
-        </div>
+        </section>
 
         {calcError && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
             {calcError}
           </div>
         )}
@@ -500,10 +619,39 @@ export function CalculatorApp() {
             calculationDate={result.settings.calculationDate}
           />
         )}
+
+        <section id="help" className="section-card scroll-mt-8 space-y-3 text-sm text-slate-600">
+          <h2 className="text-base font-semibold text-slate-900">Справка</h2>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              Режим <strong>ст. 395 ГК РФ</strong> учитывает ставку рефинансирования
+              до 01.06.2015, средние ставки по вкладам по федеральному округу с
+              01.06.2015 по 31.07.2016 и ключевую ставку ЦБ с 01.08.2016.
+            </li>
+            <li>
+              Неустойка начисляется со дня, следующего за датой реализации. При
+              отсрочке можно выбрать календарные или рабочие дни (пн–пт).
+            </li>
+            <li>
+              Платежи распределяются автоматически (FIFO): от старых реализаций к
+              новым. Предоплата до даты поставки уменьшает долг без дней просрочки.
+            </li>
+            <li>
+              Для массового ввода используйте вкладки <strong>Вставка</strong> в
+              блоках реализаций и платежей.
+            </li>
+            <li>Данные не сохраняются на сервере — расчёт выполняется локально.</li>
+          </ul>
+        </section>
       </main>
 
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-400">
-        Калькулятор неустойки · MVP · данные не сохраняются на сервере
+      <footer className="mt-8 border-t border-slate-200 bg-white py-10">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <KapaetLogo variant="footer" />
+          <p className="mx-auto mt-4 max-w-md text-center text-xs text-slate-400">
+            Ваши расчёты не сохраняются на сервере и не передаются третьим лицам
+          </p>
+        </div>
       </footer>
     </div>
   );

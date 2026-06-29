@@ -95,13 +95,13 @@ export function PasteInput(props: Props) {
       <p className="text-sm text-slate-600">
         {isPayments ? (
           <>
-            Каждая строка: <strong>дата</strong>, <strong>сумма платежа</strong>,{" "}
-            <strong>платежное поручение</strong>. Привязка к реализациям — автоматически.
+            Каждая строка: <strong>дата</strong> → <strong>платежное поручение</strong> →{" "}
+            <strong>сумма платежа</strong>. Привязка к реализациям — автоматически.
           </>
         ) : (
           <>
-            Каждая строка: <strong>дата возникновения</strong>, <strong>сумма</strong>,{" "}
-            <strong>документ</strong> (УПД).
+            Каждая строка: <strong>дата возникновения</strong> → <strong>документ</strong>{" "}
+            (УПД, необязательно) → <strong>сумма</strong>. Без документа: только дата и сумма.
           </>
         )}{" "}
         Вставьте через{" "}
@@ -115,8 +115,8 @@ export function PasteInput(props: Props) {
         className="input-field min-h-[140px] resize-y font-mono text-xs leading-relaxed"
         placeholder={
           isPayments
-            ? "26.06.25\t56700.00\tПлатежное поручение №680 от 26.06.2025"
-            : "27.06.2025\t49005\tУПД №ЦБ-10049 от 27.06.2025"
+            ? "26.06.25\tПлатежное поручение №680 от 26.06.2025\t56700.00"
+            : "27.06.2025\tУПД №ЦБ-10049 от 27.06.2025\t49005"
         }
         value={text}
         onChange={(e) => updateFromText(e.target.value)}
@@ -152,10 +152,10 @@ export function PasteInput(props: Props) {
                 <tr className="bg-slate-50 text-left">
                   <th className="px-3 py-2 font-medium">Дата</th>
                   <th className="px-3 py-2 font-medium">
-                    {isPayments ? "Сумма платежа" : "Сумма"}
+                    {isPayments ? "Платежное поручение" : "Документ"}
                   </th>
                   <th className="px-3 py-2 font-medium">
-                    {isPayments ? "Платежное поручение" : "Документ"}
+                    {isPayments ? "Сумма платежа" : "Сумма"}
                   </th>
                 </tr>
               </thead>
@@ -171,13 +171,13 @@ export function PasteInput(props: Props) {
                       <td className="px-3 py-2">
                         {row.date ? formatDateRu(row.date) : "—"}
                       </td>
-                      <td className="px-3 py-2 tabular-nums">
-                        {row.amount !== null ? formatMoney(row.amount) : "—"}
-                      </td>
                       <td className="px-3 py-2 text-slate-600">
                         {isPayments
                           ? payRow?.documentRef || "—"
                           : row.document || "—"}
+                      </td>
+                      <td className="px-3 py-2 tabular-nums">
+                        {row.amount !== null ? formatMoney(row.amount) : "—"}
                       </td>
                     </tr>
                   );

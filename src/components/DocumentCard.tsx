@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import { DateInput } from "@/components/DateInput";
 import type { DebtDocument } from "@/lib/types";
 
 type Props = {
@@ -50,11 +51,9 @@ export function DocumentCard({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className="space-y-1.5">
           <span className="text-sm font-medium text-slate-700">Дата возникновения</span>
-          <input
-            type="date"
-            className="input-field"
+          <DateInput
             value={document.debtDate}
-            onChange={(e) => update({ debtDate: e.target.value })}
+            onChange={(iso) => update({ debtDate: iso })}
           />
         </label>
 

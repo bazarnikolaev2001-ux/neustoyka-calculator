@@ -3,6 +3,7 @@ import {
   compareAsc,
   differenceInCalendarDays,
   format,
+  isWeekend,
   parseISO,
 } from "date-fns";
 import { ru } from "date-fns/locale";
@@ -135,4 +136,25 @@ export function parseAmount(text: string): number | null {
     .replace(",", ".");
   const num = parseFloat(cleaned);
   return isNaN(num) ? null : num;
+}
+
+/** Первый день начисления неустойки с учётом отсрочки */
+export function getFirstPenaltyDate(
+  debtDate: string,
+  deferralDays: number,
+  mode: "calendar" | "working" = "calendar"
+): string {
+  const days = Math.max(0, Math.floor(deferralDays));
+
+  if (mode === "calendar") {
+    return format(addDays(parseISO(debtDate), 1 + days), "yyyy-MM-dd");
+  }
+
+  let cursor = parseISO(debtDate);
+  let counted = 0;
+  while (counted < days) {
+    cursor = addDays(cursor, 1);
+    if (!isWeekend(cursor)) counted++;
+  }
+  return format(addDays(cursor, 1), "yyyy-MM-dd");
 }

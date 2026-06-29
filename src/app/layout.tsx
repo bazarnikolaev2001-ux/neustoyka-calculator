@@ -8,7 +8,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Калькулятор неустойки",
+  title: "Капает — калькулятор неустойки",
   description:
     "Расчёт неустойки по ст. 395 ГК РФ или по договору. Экспорт в Excel для суда и претензии.",
 };

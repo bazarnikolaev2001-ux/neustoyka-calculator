@@ -34,7 +34,10 @@ export function PaymentAllocationPreview({ allocations, unallocated }: Props) {
             {items.length === 1 ? (
               <span>
                 {" "}
-                → {items[0].documentName}: {formatMoney(items[0].amount)} ₽
+                →{" "}
+                {items[0].documentName.trim()
+                  ? `${items[0].documentName}: ${formatMoney(items[0].amount)} ₽`
+                  : `${formatMoney(items[0].amount)} ₽`}
                 {items[0].isPrepayment && (
                   <span className="text-slate-500">
                     {" "}
@@ -47,7 +50,9 @@ export function PaymentAllocationPreview({ allocations, unallocated }: Props) {
               <ul className="ml-4 mt-0.5 list-disc">
                 {items.map((item, i) => (
                   <li key={i}>
-                    {item.documentName}: {formatMoney(item.amount)} ₽
+                    {item.documentName.trim()
+                      ? `${item.documentName}: ${formatMoney(item.amount)} ₽`
+                      : `${formatMoney(item.amount)} ₽`}
                     {item.isPrepayment && (
                       <span className="text-slate-500">
                         {" "}

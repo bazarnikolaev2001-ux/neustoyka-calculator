@@ -48,7 +48,7 @@ function styleBoldBlack(cell: ExcelJS.Cell, align: "left" | "right" = "left") {
   cell.alignment = { horizontal: align, vertical: "middle" };
 }
 
-/** Одна шапка таблицы — вызывается один раз */
+/** Одна шапка таблицы — перед каждой реализацией */
 function writeColumnHeaders(sheet: ExcelJS.Worksheet, startRow: number): number {
   let row = startRow;
 
@@ -102,8 +102,6 @@ export async function exportToExcel(result: CalculationResult): Promise<Blob> {
   styleBoldBlack(reportTitle);
   row++;
 
-  row = writeColumnHeaders(sheet, row);
-
   for (const docResult of result.documents) {
     row = writeDocumentBlock(sheet, docResult, row);
   }
@@ -122,7 +120,7 @@ export async function exportToExcel(result: CalculationResult): Promise<Blob> {
   });
 }
 
-/** Блок реализации: подзаголовок → строки → итого (без повторной шапки) */
+/** Блок реализации: подзаголовок → шапка колонок → строки → итого */
 function writeDocumentBlock(
   sheet: ExcelJS.Worksheet,
   docResult: DocumentResult,
@@ -133,8 +131,11 @@ function writeDocumentBlock(
   sheet.mergeCells(`A${row}:F${row}`);
   const titleCell = sheet.getCell(`A${row}`);
   titleCell.value = docResult.title;
+  titleCell.fill = HEADER_FILL;
   styleBoldBlack(titleCell);
   row++;
+
+  row = writeColumnHeaders(sheet, row);
 
   for (const dataRow of docResult.rows) {
     if (dataRow.kind === "period") {
