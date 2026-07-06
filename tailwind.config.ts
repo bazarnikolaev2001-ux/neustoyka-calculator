@@ -10,27 +10,27 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          200: "#bfdbfe",
-          400: "#60a5fa",
-          500: "#3b82f6",
-          600: "#2563eb",
-          700: "#1d4ed8",
-          800: "#1e40af",
-          900: "#1e3a8a",
+          50: "#f0f7ff",
+          100: "#e0effe",
+          200: "#bae0fd",
+          400: "#4d9cf5",
+          500: "#2b7fe8",
+          600: "#1a6fd4",
+          700: "#1558b0",
+          800: "#164a8f",
+          900: "#173f75",
         },
         accent: {
           red: "#dc2626",
         },
       },
       fontFamily: {
-        sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        card: "0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05)",
+        card: "0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.03)",
         elevated:
-          "0 10px 25px -5px rgb(37 99 235 / 0.08), 0 4px 10px -4px rgb(0 0 0 / 0.04)",
+          "0 8px 24px -6px rgb(26 111 212 / 0.1), 0 4px 12px -4px rgb(15 23 42 / 0.05)",
       },
     },
   },

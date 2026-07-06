@@ -1,16 +1,15 @@
 import { formatDateRu } from "@/lib/format";
 import type { DebtDocument } from "@/lib/types";
 
-/** Заголовок блока: Расчёт задолженности, возникшей 27.06.2025 (УПД №… от 27.06.2025) */
+/** Заголовок блока реализации — наименование документа (с датой, если её нет в названии). */
 export function buildDocumentTitle(doc: DebtDocument): string {
   const dateRu = formatDateRu(doc.debtDate);
   const name = doc.documentName.trim();
   if (!name) {
-    return `Расчёт задолженности, возникшей ${dateRu}`;
+    return `Задолженность от ${dateRu}`;
   }
   const hasDateSuffix = /\sот\s+\d/.test(name);
-  const docLabel = hasDateSuffix ? name : `${name} от ${dateRu}`;
-  return `Расчёт задолженности, возникшей ${dateRu} (${docLabel})`;
+  return hasDateSuffix ? name : `${name} от ${dateRu}`;
 }
 
 export function buildReportTitle(calculationDate: string): string {

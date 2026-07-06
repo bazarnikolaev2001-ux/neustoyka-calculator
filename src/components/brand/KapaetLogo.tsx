@@ -18,7 +18,7 @@ export function KapaetLogo({ variant = "header", className = "" }: Props) {
       >
         <div className="flex items-center gap-3">
           <KapaetDropIcon size={44} className="shrink-0" />
-          <div className="text-left">
+          <div className="text-left leading-tight">
             <span className="block text-2xl font-bold tracking-tight text-slate-900">
               Капает
             </span>
@@ -34,12 +34,12 @@ export function KapaetLogo({ variant = "header", className = "" }: Props) {
       className={`flex items-center gap-3 ${className}`}
       aria-label="Капает — расчёт неустойки"
     >
-      <KapaetDropIcon size={44} className="shrink-0" />
+      <KapaetDropIcon size={48} className="shrink-0" />
       <div className="min-w-0 text-left leading-tight">
         <span className="block text-[1.35rem] font-bold tracking-tight text-slate-900">
           Капает
         </span>
-        <span className="mt-0.5 block text-[0.8rem] text-slate-500">
+        <span className="block text-[0.8rem] text-slate-500">
           расчёт неустойки
         </span>
       </div>

@@ -29,7 +29,7 @@ export function RealizationsTable({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50/80 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
               <th className="px-4 py-3 w-12">№</th>
               <th className="px-4 py-3">Документ</th>
               <th className="px-4 py-3 w-44">Дата возникновения</th>
@@ -44,7 +44,7 @@ export function RealizationsTable({
             {documents.map((doc, index) => (
               <tr
                 key={doc.id}
-                className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50"
+                className="border-b border-slate-100 last:border-0 hover:bg-slate-50"
               >
                 <td className="px-4 py-3 tabular-nums text-slate-500">{index + 1}</td>
                 <td className="px-4 py-3">

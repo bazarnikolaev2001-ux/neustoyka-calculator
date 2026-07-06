@@ -21,23 +21,29 @@ export function SummaryPanel({
   onExport,
 }: Props) {
   return (
-    <aside className="section-card flex h-full flex-col">
-      <h2 className="text-base font-semibold text-slate-900">Итоговый расчёт</h2>
+    <aside className="summary-panel border-l-4 border-l-brand-500">
+      <p className="section-label">Итог</p>
+      <h2 className="mt-1 text-lg font-semibold text-slate-900">Итоговый расчёт</h2>
 
       <div className="mt-6 flex flex-1 flex-col">
         <p className="text-sm text-slate-500">Сумма неустойки</p>
-        <p
-          className={`mt-1 text-4xl font-bold tabular-nums tracking-tight ${
-            hasResult ? "text-brand-600" : "text-slate-300"
-          }`}
-        >
-          {hasResult && grandTotal !== null
-            ? `${formatMoney(grandTotal)} ₽`
-            : "—"}
-        </p>
+        {hasResult && grandTotal !== null ? (
+          <p className="mt-1 text-4xl font-bold tabular-nums tracking-tight text-brand-600 sm:text-5xl">
+            {formatMoney(grandTotal)} ₽
+          </p>
+        ) : (
+          <div className="mt-2">
+            <p className="text-3xl font-semibold tabular-nums tracking-tight text-slate-200 sm:text-4xl">
+              0,00 ₽
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">
+              Заполните данные и нажмите «Рассчитать неустойку»
+            </p>
+          </div>
+        )}
 
         {hasResult && (
-          <span className="mt-3 inline-flex w-fit items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">
+          <span className="mt-4 inline-flex w-fit items-center rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">
             Готов к использованию в суде
           </span>
         )}
@@ -54,7 +60,7 @@ export function SummaryPanel({
         <div className="mt-auto space-y-2 pt-8">
           <button
             type="button"
-            className="btn-secondary w-full"
+            className={hasResult ? "btn-primary w-full" : "btn-secondary w-full"}
             onClick={onExport}
             disabled={!hasResult || loading}
           >

@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Wallet } from "lucide-react";
 import { DateInput } from "@/components/DateInput";
 import type { PaymentEntry } from "@/lib/types";
 import { generateId } from "@/lib/utils";
@@ -31,7 +31,7 @@ export function PaymentsSection({ payments, onChange }: Props) {
   };
 
   return (
-    <div className="section-card space-y-4 !rounded-2xl">
+    <div className="section-card space-y-3 !rounded-2xl">
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-slate-600">
           Платежи автоматически распределяются по реализациям (от старых к новым).
@@ -44,9 +44,12 @@ export function PaymentsSection({ payments, onChange }: Props) {
       </div>
 
       {payments.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500">
-          Нет платежей — расчёт будет произведён до выбранной даты без учёта оплат
-        </p>
+        <div className="empty-state flex items-start gap-3">
+          <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <p>
+            Нет платежей — расчёт будет произведён до выбранной даты без учёта оплат
+          </p>
+        </div>
       ) : (
         <div className="space-y-2">
           {payments.map((payment, index) => (

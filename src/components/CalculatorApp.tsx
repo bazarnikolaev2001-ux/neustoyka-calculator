@@ -21,7 +21,6 @@ import { SummaryPanel } from "@/components/SummaryPanel";
 import { calculateAll } from "@/lib/calculator";
 import { FEDERAL_DISTRICT_LABELS } from "@/lib/cbr/deposit-rates-by-district";
 import { buildGk395RateTimeline } from "@/lib/cbr/fetch-rates";
-import { downloadExcel, exportToExcel } from "@/lib/excel-export";
 import { formatDateRu, todayIso } from "@/lib/format";
 import { allocatePayments, computeBalanceSummary } from "@/lib/payments";
 import type {
@@ -165,8 +164,27 @@ export function CalculatorApp() {
 
   const handleExport = async () => {
     if (!result) return;
-    const blob = await exportToExcel(result);
-    downloadExcel(blob, `kapaet_${calculationDate}.xlsx`);
+    try {
+      const res = await fetch("/api/export-excel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(result),
+      });
+      if (!res.ok) {
+        throw new Error("Не удалось сформировать Excel");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `kapaet_${calculationDate}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Не удалось скачать Excel";
+      setCalcError(message);
+    }
   };
 
   const handleClearAll = () => {
@@ -209,24 +227,13 @@ export function CalculatorApp() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-[hsl(var(--background))]">
+    <div className="page-shell">
       <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="flex items-center gap-5">
-            <KapaetLogo variant="header" className="shrink-0" />
-            <div className="hidden h-10 w-px bg-slate-200 sm:block" />
-            <div>
-              <h1 className="text-lg font-bold text-slate-900">
-                Калькулятор неустойки
-              </h1>
-              <p className="text-sm text-slate-500">
-                Расчёт для суда и претензии · экспорт в Excel
-              </p>
-            </div>
-          </div>
+          <KapaetLogo variant="header" className="shrink-0" />
 
           <div className="flex items-center gap-2 sm:shrink-0">
-            <button type="button" className="btn-secondary" onClick={scrollToHelp}>
+            <button type="button" className="btn-ghost" onClick={scrollToHelp}>
               <CircleHelp className="h-4 w-4" />
               Справка
             </button>
@@ -247,10 +254,13 @@ export function CalculatorApp() {
         <HeroBanner />
 
         <div className="grid gap-6 lg:grid-cols-3">
-          <section className="section-card space-y-5 lg:col-span-2">
-            <h2 className="text-base font-semibold text-slate-900">
-              Параметры расчёта
-            </h2>
+          <section className="section-card space-y-4 lg:col-span-2">
+            <div>
+              <p className="section-label">Настройки</p>
+              <h2 className="mt-1 text-lg font-semibold text-slate-900">
+                Параметры расчёта
+              </h2>
+            </div>
 
             <fieldset className="grid gap-3 sm:grid-cols-2">
               <legend className="sr-only">Способ расчёта</legend>
@@ -261,7 +271,7 @@ export function CalculatorApp() {
                   checked={mode === "gk395"}
                   onChange={() => setMode("gk395")}
                 />
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+                <div className="mode-card-icon bg-brand-100 text-brand-600">
                   <Scale className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -279,7 +289,7 @@ export function CalculatorApp() {
                   checked={mode === "contract"}
                   onChange={() => setMode("contract")}
                 />
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+                <div className="mode-card-icon bg-slate-100 text-slate-600">
                   <FilePenLine className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -347,7 +357,7 @@ export function CalculatorApp() {
               )}
             </div>
 
-            <div className="space-y-3 rounded-xl bg-slate-50/80 p-4">
+            <div className="space-y-4 rounded-xl border border-slate-200/60 bg-slate-50/60 p-4">
               <p className="text-sm font-medium text-slate-700">
                 Начало просрочки
               </p>
@@ -421,7 +431,7 @@ export function CalculatorApp() {
             </div>
 
             {mode === "gk395" && (
-              <div className="space-y-4 rounded-xl bg-slate-50/80 p-4">
+              <div className="space-y-4 rounded-xl border border-slate-200/60 bg-slate-50/60 p-4">
                 <fieldset className="space-y-2">
                   <legend className="text-sm font-medium text-slate-700">
                     Подсчёт дней
@@ -509,13 +519,14 @@ export function CalculatorApp() {
           />
         </div>
 
-        <section className="space-y-4">
+        <section className="space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold text-slate-900">Реализации</h2>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                {documents.length}
-              </span>
+              <div>
+                <p className="section-label">Данные</p>
+                <h2 className="text-lg font-semibold text-slate-900">Реализации</h2>
+              </div>
+              <span className="badge mt-3">{documents.length}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex gap-1 rounded-xl bg-white p-1 shadow-card ring-1 ring-slate-200/80">
@@ -561,9 +572,12 @@ export function CalculatorApp() {
           )}
         </section>
 
-        <section className="space-y-4">
+        <section className="space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Платежи</h2>
+            <div>
+              <p className="section-label">Данные</p>
+              <h2 className="text-lg font-semibold text-slate-900">Платежи</h2>
+            </div>
             <div className="flex gap-1 rounded-xl bg-white p-1 shadow-card ring-1 ring-slate-200/80">
               <button
                 type="button"
@@ -621,7 +635,10 @@ export function CalculatorApp() {
         )}
 
         <section id="help" className="section-card scroll-mt-8 space-y-3 text-sm text-slate-600">
-          <h2 className="text-base font-semibold text-slate-900">Справка</h2>
+          <div>
+            <p className="section-label">Помощь</p>
+            <h2 className="mt-1 text-lg font-semibold text-slate-900">Справка</h2>
+          </div>
           <ul className="list-disc space-y-2 pl-5">
             <li>
               Режим <strong>ст. 395 ГК РФ</strong> учитывает ставку рефинансирования
