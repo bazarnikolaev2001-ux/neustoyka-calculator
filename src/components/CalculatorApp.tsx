@@ -5,11 +5,14 @@ import {
   CircleHelp,
   Download,
   FilePenLine,
+  Lightbulb,
   RotateCcw,
   Scale,
 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DateInput } from "@/components/DateInput";
+import { DecimalInput } from "@/components/DecimalInput";
+import { FeedbackModal } from "@/components/FeedbackModal";
 import { KapaetLogo } from "@/components/brand/KapaetLogo";
 import { HeroBanner } from "@/components/HeroBanner";
 import { PaymentAllocationPreview } from "@/components/PaymentAllocationPreview";
@@ -17,10 +20,12 @@ import { PasteInput } from "@/components/PasteInput";
 import { PaymentsSection } from "@/components/PaymentsSection";
 import { RealizationsTable } from "@/components/RealizationsTable";
 import { ResultsTable } from "@/components/ResultsTable";
+import { SeoContent } from "@/components/SeoContent";
 import { SummaryPanel } from "@/components/SummaryPanel";
 import { calculateAll } from "@/lib/calculator";
 import { FEDERAL_DISTRICT_LABELS } from "@/lib/cbr/deposit-rates-by-district";
 import { buildGk395RateTimeline } from "@/lib/cbr/fetch-rates";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/draft-storage";
 import { formatDateRu, todayIso } from "@/lib/format";
 import { allocatePayments, computeBalanceSummary } from "@/lib/payments";
 import type {
@@ -35,6 +40,7 @@ import type {
   PaymentEntry,
 } from "@/lib/types";
 import { generateId } from "@/lib/utils";
+import { validateInput } from "@/lib/validate-input";
 
 const emptyDocument = (): DebtDocument => ({
   id: generateId(),
@@ -68,19 +74,109 @@ export function CalculatorApp() {
   const [ratesInfo, setRatesInfo] = useState<string>("");
   const [ratesWarning, setRatesWarning] = useState(false);
   const [calcError, setCalcError] = useState<string | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
-  const settings: CalculationSettings = {
+  const settings: CalculationSettings = useMemo(
+    () => ({
+      mode,
+      calculationDate,
+      contractDailyPercent:
+        mode === "contract" ? contractDailyPercent : undefined,
+      federalDistrict: mode === "gk395" ? federalDistrict : undefined,
+      useFixedRefinancingRate:
+        mode === "gk395" ? useFixedRefinancingRate : undefined,
+      gk395DayCountMode: mode === "gk395" ? gk395DayCountMode : undefined,
+      useDeferral,
+      deferralDays: useDeferral ? deferralDays : 0,
+      deferralDayCountMode: useDeferral ? deferralDayCountMode : undefined,
+    }),
+    [
+      mode,
+      calculationDate,
+      contractDailyPercent,
+      federalDistrict,
+      useFixedRefinancingRate,
+      gk395DayCountMode,
+      useDeferral,
+      deferralDays,
+      deferralDayCountMode,
+    ]
+  );
+
+  useEffect(() => {
+    const draft = loadDraft();
+    if (draft) {
+      setMode(draft.mode);
+      setCalculationDate(draft.calculationDate);
+      setContractDailyPercent(draft.contractDailyPercent);
+      setFederalDistrict(draft.federalDistrict);
+      setUseFixedRefinancingRate(draft.useFixedRefinancingRate);
+      setGk395DayCountMode(draft.gk395DayCountMode);
+      setUseDeferral(draft.useDeferral);
+      setDeferralDays(draft.deferralDays);
+      setDeferralDayCountMode(draft.deferralDayCountMode);
+      if (draft.documents.length > 0) {
+        setDocuments(draft.documents);
+      }
+      setPayments(draft.payments);
+    }
+    setDraftReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    const timer = window.setTimeout(() => {
+      saveDraft({
+        version: 1,
+        mode,
+        calculationDate,
+        contractDailyPercent,
+        federalDistrict,
+        useFixedRefinancingRate,
+        gk395DayCountMode,
+        useDeferral,
+        deferralDays,
+        deferralDayCountMode,
+        documents,
+        payments,
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [
+    draftReady,
     mode,
     calculationDate,
-    contractDailyPercent: mode === "contract" ? contractDailyPercent : undefined,
-    federalDistrict: mode === "gk395" ? federalDistrict : undefined,
-    useFixedRefinancingRate:
-      mode === "gk395" ? useFixedRefinancingRate : undefined,
-    gk395DayCountMode: mode === "gk395" ? gk395DayCountMode : undefined,
+    contractDailyPercent,
+    federalDistrict,
+    useFixedRefinancingRate,
+    gk395DayCountMode,
     useDeferral,
-    deferralDays: useDeferral ? deferralDays : 0,
-    deferralDayCountMode: useDeferral ? deferralDayCountMode : undefined,
-  };
+    deferralDays,
+    deferralDayCountMode,
+    documents,
+    payments,
+  ]);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    setResult(null);
+    setRatesInfo("");
+    setRatesWarning(false);
+  }, [
+    draftReady,
+    documents,
+    payments,
+    mode,
+    calculationDate,
+    contractDailyPercent,
+    federalDistrict,
+    useFixedRefinancingRate,
+    gk395DayCountMode,
+    useDeferral,
+    deferralDays,
+    deferralDayCountMode,
+  ]);
 
   const runAllocation = useCallback(() => {
     if (payments.length === 0) return null;
@@ -88,6 +184,13 @@ export function CalculatorApp() {
   }, [documents, payments]);
 
   const handleCalculate = useCallback(async () => {
+    const validationErrors = validateInput(documents, payments, settings);
+    if (validationErrors.length > 0) {
+      setCalcError(validationErrors.join(" "));
+      setResult(null);
+      return;
+    }
+
     setLoading(true);
     setCalcError(null);
     try {
@@ -160,7 +263,7 @@ export function CalculatorApp() {
     } finally {
       setLoading(false);
     }
-  }, [documents, payments, settings, mode, calculationDate, federalDistrict, runAllocation, useDeferral, deferralDays, deferralDayCountMode]);
+  }, [documents, payments, settings, mode, calculationDate, federalDistrict, runAllocation]);
 
   const handleExport = async () => {
     if (!result) return;
@@ -188,6 +291,7 @@ export function CalculatorApp() {
   };
 
   const handleClearAll = () => {
+    clearDraft();
     setDocuments([emptyDocument()]);
     setPayments([]);
     setResult(null);
@@ -199,13 +303,11 @@ export function CalculatorApp() {
   const handlePasteRealizations = (parsed: DebtDocument[]) => {
     setDocuments(parsed);
     setRealizationsMode("manual");
-    setResult(null);
   };
 
   const handlePastePayments = (parsed: PaymentEntry[]) => {
     setPayments((prev) => [...prev, ...parsed]);
     setPaymentsMode("manual");
-    setResult(null);
   };
 
   const addDocument = () => setDocuments([...documents, emptyDocument()]);
@@ -228,11 +330,23 @@ export function CalculatorApp() {
 
   return (
     <div className="page-shell">
+      <FeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+      />
       <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <KapaetLogo variant="header" className="shrink-0" />
 
-          <div className="flex items-center gap-2 sm:shrink-0">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => setFeedbackOpen(true)}
+            >
+              <Lightbulb className="h-4 w-4" />
+              Предложение
+            </button>
             <button type="button" className="btn-ghost" onClick={scrollToHelp}>
               <CircleHelp className="h-4 w-4" />
               Справка
@@ -317,15 +431,11 @@ export function CalculatorApp() {
                   <span className="text-sm font-medium text-slate-700">
                     Процент в день (%)
                   </span>
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.01}
+                  <DecimalInput
                     className="input-field"
+                    placeholder="0,1"
                     value={contractDailyPercent}
-                    onChange={(e) =>
-                      setContractDailyPercent(parseFloat(e.target.value) || 0)
-                    }
+                    onChange={(v) => setContractDailyPercent(v ?? 0)}
                   />
                 </label>
               )}
@@ -634,6 +744,8 @@ export function CalculatorApp() {
           />
         )}
 
+        <SeoContent />
+
         <section id="help" className="section-card scroll-mt-8 space-y-3 text-sm text-slate-600">
           <div>
             <p className="section-label">Помощь</p>
@@ -658,6 +770,10 @@ export function CalculatorApp() {
               блоках реализаций и платежей.
             </li>
             <li>Данные не сохраняются на сервере — расчёт выполняется локально.</li>
+            <li>
+              Результат носит справочный характер. Рекомендуем самостоятельно
+              проверить расчёт перед использованием в претензии или суде.
+            </li>
           </ul>
         </section>
       </main>

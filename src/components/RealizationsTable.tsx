@@ -2,6 +2,7 @@
 
 import { FileText, Plus, Trash2 } from "lucide-react";
 import { DateInput } from "@/components/DateInput";
+import { DecimalInput } from "@/components/DecimalInput";
 import type { DebtDocument } from "@/lib/types";
 
 type Props = {
@@ -82,18 +83,13 @@ export function RealizationsTable({
                 </td>
                 {showContractPercent && (
                   <td className="px-4 py-3">
-                    <input
-                      type="number"
-                      min={0}
-                      step={0.01}
+                    <DecimalInput
                       className="input-field input-field-table text-right tabular-nums"
                       placeholder="0,20"
-                      value={doc.contractDailyPercent ?? ""}
-                      onChange={(e) =>
-                        update(index, {
-                          contractDailyPercent:
-                            parseFloat(e.target.value) || undefined,
-                        })
+                      allowEmpty
+                      value={doc.contractDailyPercent}
+                      onChange={(v) =>
+                        update(index, { contractDailyPercent: v })
                       }
                     />
                   </td>

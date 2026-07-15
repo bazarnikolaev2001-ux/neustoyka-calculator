@@ -1,4 +1,4 @@
-import { CheckCircle2, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { formatMoney } from "@/lib/format";
 
 type Props = {
@@ -7,12 +7,6 @@ type Props = {
   loading: boolean;
   onExport: () => void;
 };
-
-const CHECKLIST = [
-  "Ставки ЦБ и средние по вкладам по ФО",
-  "Корректная логика ст. 395 с 01.06.2015 и 01.08.2016",
-  "Экспорт детализации в Excel",
-];
 
 export function SummaryPanel({
   grandTotal,
@@ -47,15 +41,6 @@ export function SummaryPanel({
             Готов к использованию в суде
           </span>
         )}
-
-        <ul className="mt-6 space-y-2.5">
-          {CHECKLIST.map((item) => (
-            <li key={item} className="flex items-start gap-2 text-sm text-slate-600">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-              {item}
-            </li>
-          ))}
-        </ul>
 
         <div className="mt-auto space-y-2 pt-8">
           <button

@@ -1,6 +1,6 @@
 import { KapaetDropIcon } from "@/components/brand/KapaetDropIcon";
 
-const BADGES = ["Ставки ЦБ", "FIFO-платежи", "Excel"];
+const BADGES = ["Ст. 395 ГК РФ", "По договору", "Excel"];
 
 export function HeroBanner() {
   return (
@@ -12,12 +12,12 @@ export function HeroBanner() {
 
       <div className="relative space-y-4">
         <div className="max-w-prose space-y-2">
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Рассчитайте неустойку
-          </h2>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            Калькулятор неустойки — ст. 395 ГК РФ и по договору
+          </h1>
           <p className="text-sm leading-relaxed text-slate-600">
-            Точный расчёт для суда и претензии — ставки ЦБ, средние по вкладам и
-            автоматическое распределение платежей.
+            Расчёт неустойки онлайн для претензии и суда: по статье 395 ГК РФ
+            или по проценту из договора, со ставками ЦБ и учётом платежей.
           </p>
         </div>
 

@@ -47,7 +47,7 @@ export function countDaysBank360(from: string, to: string): number {
   const d1 = parseISO(from);
   const d2 = parseISO(to);
   let day1 = d1.getDate();
-  const day2 = d2.getDate();
+  let day2 = d2.getDate();
   const month1 = d1.getMonth() + 1;
   const month2 = d2.getMonth() + 1;
   const year1 = d1.getFullYear();
@@ -56,8 +56,11 @@ export function countDaysBank360(from: string, to: string): number {
   if (day1 === daysInMonth(year1, month1)) {
     day1 = 30;
   }
+  if (day2 === 31) {
+    day2 = 30;
+  }
 
-  return 30 * (12 * (year1 - year2) + (month1 - month2)) + day1 - day2 + 1;
+  return 30 * (12 * (year2 - year1) + (month2 - month1)) + day2 - day1 + 1;
 }
 
 export function isLeapYear(year: number): boolean {

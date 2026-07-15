@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { DateInput } from "@/components/DateInput";
+import { DecimalInput } from "@/components/DecimalInput";
 import type { DebtDocument } from "@/lib/types";
 
 type Props = {
@@ -83,18 +84,12 @@ export function DocumentCard({
         {showContractPercent && (
           <label className="space-y-1.5">
             <span className="text-sm font-medium text-slate-700">% в день (договор)</span>
-            <input
-              type="number"
-              min={0}
-              step={0.01}
+            <DecimalInput
               className="input-field"
               placeholder="0,20"
-              value={document.contractDailyPercent ?? ""}
-              onChange={(e) =>
-                update({
-                  contractDailyPercent: parseFloat(e.target.value) || undefined,
-                })
-              }
+              allowEmpty
+              value={document.contractDailyPercent}
+              onChange={(v) => update({ contractDailyPercent: v })}
             />
           </label>
         )}
